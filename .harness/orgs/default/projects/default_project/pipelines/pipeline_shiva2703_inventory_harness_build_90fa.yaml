@@ -1,0 +1,45 @@
+pipeline:
+  id: pipeline_shiva2703_inventory_harness_build_90fa
+  name: pipeline_shiva2703_inventory_harness_build_90fa
+  stages:
+    - name: Build and Verify
+      id: build_and_verify
+      runtime: cloud
+      platform:
+        os: linux
+        arch: amd64
+      clone:
+        enabled: true
+      cache:
+        enabled: true
+      steps:
+        - name: Setup Go and Build
+          id: setup_go_and_build
+          run:
+            shell: bash
+            script: |-
+              set -e
+
+              # Install Go 1.24
+              GO_VERSION="1.24.2"
+              wget -q "https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz" -O /tmp/go.tar.gz
+              sudo rm -rf /usr/local/go
+              sudo tar -C /usr/local -xzf /tmp/go.tar.gz
+              export PATH="/usr/local/go/bin:$PATH"
+              export GOPATH=/harness/.cache/go
+              export GOMODCACHE=/harness/.cache/go/pkg/mod
+              export GOCACHE=/harness/.cache/go-build
+
+              # Verify Go version
+              go version
+
+              # Download dependencies
+              go mod download
+
+              # Run go vet for static analysis
+              go vet ./...
+
+              # Build the application (matching Dockerfile build)
+              CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o bbqbookkeeper .
+  tags:
+    onboarding: "true"
